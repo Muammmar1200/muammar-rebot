@@ -549,6 +549,60 @@
 
     ::selection { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--text); }
 
+
+    /* ===== ملمس ناعم (Noise) فوق الخلفية ===== */
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: .5;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+    }
+    html[data-theme="dark"] body::before { opacity: .75; }
+
+    /* ===== ترويسة متقلّصة عند التمرير ===== */
+    .header { transition: padding .3s var(--ease), box-shadow .3s, background .3s; }
+    .header.scrolled { padding-block: 7px; box-shadow: var(--shadow-hover); }
+
+    /* ===== ظهور تدريجي عند التمرير ===== */
+    .js-reveal { opacity: 0; transform: translateY(26px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+    .js-reveal.revealed { opacity: 1; transform: translateY(0); }
+
+    /* ===== هياكل تحميل (Skeleton Shimmer) ===== */
+    .empty.loading { position: relative; overflow: hidden; }
+    .empty.loading::after {
+      content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--primary) 9%, transparent) 50%, transparent 70%);
+      background-size: 200% 100%; animation: shimmer 1.4s linear infinite;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* ===== أيقونات التوست حسب النوع ===== */
+    .toast.success::before, .toast.error::before, .toast.warn::before, .toast.info::before { font-size: 16px; flex-shrink: 0; }
+    .toast.success::before { content: "\2714\FE0F"; }
+    .toast.error::before   { content: "\26D4\FE0F"; }
+    .toast.warn::before    { content: "\26A0\FE0F"; }
+    .toast.info::before    { content: "\2139\FE0F"; }
+
+    /* ===== زر العودة للأعلى ===== */
+    .back-to-top {
+      position: fixed; bottom: 22px; right: 22px; z-index: 950;
+      width: 46px; height: 46px; border-radius: 15px; border: 1px solid var(--border);
+      background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      color: var(--text); font-size: 17px; cursor: pointer; box-shadow: var(--shadow);
+      display: grid; place-items: center; opacity: 0; visibility: hidden; transform: translateY(16px);
+      transition: opacity .3s, transform .35s var(--spring), visibility .3s, box-shadow .25s, border-color .25s;
+    }
+    .back-to-top.show { opacity: 1; visibility: visible; transform: translateY(0); }
+    .back-to-top:hover { box-shadow: var(--shadow-glow); border-color: color-mix(in srgb, var(--primary) 40%, transparent); transform: translateY(-3px); }
+    .back-to-top:focus-visible { outline: 3px solid color-mix(in srgb, var(--primary) 45%, transparent); outline-offset: 2px; }
+
+    /* ===== لمسات دقيقة على الهوية ===== */
+    .brand h1::selection { background: transparent; }
+    .avatar { animation: none; }
+    .dropdown a.is-coming small { letter-spacing: .3px; }
+    html[data-theme="dark"] .btn-light { background: color-mix(in srgb, #fff 7%, transparent); }
+    html[data-theme="dark"] .btn-light:hover { background: color-mix(in srgb, #fff 12%, transparent); }
+    .status-pill::before { transition: background .3s; }
+    .hero .btn::before { display: none; }
+
     /* ===== استجابة ===== */
     @media (max-width: 1100px) {
       .main-grid { grid-template-columns: minmax(0, 1fr); }
@@ -999,6 +1053,9 @@
     </div>
   </div>
 
+  <!-- ====== زر العودة للأعلى ====== -->
+  <button id="backToTop" class="back-to-top" aria-label="العودة إلى الأعلى" title="العودة إلى الأعلى">↑</button>
+
   <!-- ====== تحميل الإعلانات المتحركة تلقائياً ====== -->
   <script>
     (function () {
@@ -1273,6 +1330,75 @@
             el.classList.remove('loading');
           });
         }, 15000);
+      });
+    })();
+  </script>
+
+
+  <!-- ====== تحسينات الهوية البصرية (ترويسة، ظهور تدريجي، عودة للأعلى، لون النظام) ====== -->
+  <script>
+    (function () {
+      function ready(fn) {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', fn);
+        } else {
+          fn();
+        }
+      }
+
+      ready(function () {
+        var reduced = window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        /* ترويسة متقلّصة + زر العودة للأعلى */
+        var header = document.querySelector('.header');
+        var backBtn = document.getElementById('backToTop');
+        var ticking = false;
+        function onScroll() {
+          if (ticking) return;
+          ticking = true;
+          requestAnimationFrame(function () {
+            if (header) { header.classList.toggle('scrolled', window.scrollY > 8); }
+            if (backBtn) { backBtn.classList.toggle('show', window.scrollY > 480); }
+            ticking = false;
+          });
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        if (backBtn) {
+          backBtn.addEventListener('click', function () {
+            window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+          });
+        }
+
+        /* ظهور تدريجي للبطاقات والأقسام عند التمرير */
+        if (!reduced && 'IntersectionObserver' in window) {
+          var targets = document.querySelectorAll('.card, .stat, .hero, .footer, .ads-animated');
+          var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('revealed');
+                io.unobserve(entry.target);
+              }
+            });
+          }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
+          targets.forEach(function (el) {
+            el.classList.add('js-reveal');
+            io.observe(el);
+          });
+        }
+
+        /* مزامنة لون شريط المتصفح مع الثيم */
+        var meta = document.querySelector('meta[name="theme-color"]');
+        function syncThemeColor() {
+          if (!meta) return;
+          var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+          meta.setAttribute('content', dark ? '#070b18' : '#4f6af5');
+        }
+        syncThemeColor();
+        new MutationObserver(syncThemeColor)
+          .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       });
     })();
   </script>
